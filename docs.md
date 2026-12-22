@@ -10,14 +10,15 @@ CareerTest Relay gives you one OpenAI-compatible API key for image and video gen
 
 ### 1. Register
 
-Create an account at [relay.careertest.xyz](https://relay.careertest.xyz) with your email and a password, then verify your email using the link we send you. You must verify your email before you can top up or create API keys.
+Create an account at [relay.careertest.xyz](https://relay.careertest.xyz) with an email address you control and a password. Use the same email when you contact support about top-ups or refunds.
 
 ### 2. Top up your balance
 
 Go to **Wallet / Top up** in the console and add funds in USD:
 
-- **Card payment** via Waffo checkout, or
 - **Redemption code** — enter a code you received from us and the amount is credited to your balance immediately.
+- **WeChat top-up in CNY** (domestic users) — see [人民币充值](#人民币充值熟人国内用户) below; cheaper than card checkout because there are no card fees.
+- **Card payment** via Waffo checkout — being enabled; it will appear in the wallet when live. Until then, use a redemption code or WeChat top-up.
 
 Your balance is shown in USD. Each generation deducts the listed price; if a generation fails, the charge is automatically refunded to your balance (see [FAQ](#faq)).
 
@@ -103,15 +104,13 @@ result = client.images.generate(
 print(result.data[0].url)
 ```
 
-Each image in `n` is billed separately at $0.026.
+Submit one image per request (`n: 1`); the listed price is per generation.
 
 ## Video generation (async)
 
 Video generation is asynchronous: submit a job, poll for its status, then download the result when it succeeds. A job typically takes from tens of seconds to a few minutes depending on resolution and queue load.
 
-> **Note:** The exact video endpoint paths and field names below follow the New API task convention and must be verified against the live upstream (fdai) task API before publishing. Treat them as the intended interface, not yet a confirmed contract.
->
-> _[VERIFY: `POST /v1/video/generations` submit path, `GET /v1/video/generations/{id}` poll path, request fields (`prompt`, `duration`, `aspect_ratio` / `size`, reference image field), status values, and result URL field name.]_
+> **Beta note:** The video endpoints below are the interface our own apps use. Response field names can vary slightly by model, so the Python example checks the common variants (`id` / `task_id`, `result_url` / `url` / `video_url`). If a response shape differs, log the full body (never your API key) and contact hello@careertest.xyz.
 
 ### 1. Submit a job
 
@@ -125,7 +124,7 @@ curl https://relay.careertest.xyz/v1/video/generations \
   }'
 ```
 
-Response (shape to verify):
+Response:
 
 ```json
 {
@@ -167,23 +166,25 @@ resp = requests.post(
     timeout=60,
 )
 resp.raise_for_status()
-task_id = resp.json()["id"]
+body = resp.json()
+task_id = body.get("id") or body.get("task_id") or body.get("data", {}).get("id")
 
 # 2. Poll
 while True:
     resp = requests.get(f"{BASE}/video/generations/{task_id}", headers=HEADERS, timeout=60)
     resp.raise_for_status()
     data = resp.json()
-    status = data.get("status")
+    body = data.get("data") if isinstance(data.get("data"), dict) else data
+    status = body.get("status")
     if status in ("succeeded", "success", "completed"):
-        print("Video URL:", data.get("result_url") or data.get("url"))
+        print("Video URL:", body.get("result_url") or body.get("url") or body.get("video_url"))
         break
     if status in ("failed", "failure", "error"):
         raise RuntimeError(f"Generation failed (charge refunded): {data}")
     time.sleep(8)
 ```
 
-Field names in the poll response (`status` values, result URL field) are subject to the verification note above.
+Terminal statuses are a success variant (`succeeded` / `success` / `completed`) with the result URL, or a failure variant (`failed` / `failure` / `error`) with the charge refunded.
 
 ## Errors
 
@@ -192,7 +193,7 @@ Field names in the poll response (`status` values, result URL field) are subject
 | `401` | Invalid, expired, or missing API key | Check the `Authorization: Bearer ...` header; create a new token if yours expired or was revoked. |
 | `402` | Insufficient balance (or token quota limit reached) | Top up in the console, or raise/remove the token's quota limit. |
 | `429` | Rate limit exceeded | Slow down and retry with exponential backoff. Avoid submitting many video jobs at once. |
-| `502` | Upstream generation service error | Retry after a short wait. If the generation failed, the charge is automatically refunded to your balance. Persistent 502s: check the console announcements, then contact support. |
+| `502` | Upstream generation service error | Retry after a short wait. If the generation failed, the charge is automatically refunded to your balance. Persistent 502s: check the console announcements, then contact hello@careertest.xyz. |
 
 Error responses include a message describing the problem. Log the full response body when debugging — and never log your API key.
 
@@ -207,10 +208,10 @@ Per generation, in USD, from your prepaid balance: $0.026 per `image2.6-1k` imag
 The charge is automatically refunded to your balance. You only pay for successful generations.
 
 **Can I get a refund of my balance?**
-Unused balance can be refunded within 14 days of top-up. Balance that has already been spent on successful generations is not refundable. Contact support to request a refund.
+Unused balance can be refunded within 14 days of top-up. Balance that has already been spent on successful generations is not refundable. Contact hello@careertest.xyz to request a refund.
 
 **How fast is top-up credited?**
-Redemption codes credit immediately. Card payments via Waffo credit once the payment is confirmed, normally within a few minutes.
+Redemption codes credit immediately. WeChat top-ups credit after we confirm your transfer. Card payments via Waffo (being enabled) will credit once the payment is confirmed, normally within a few minutes.
 
 **My API key leaked. What do I do?**
 Delete or disable the token in the console immediately — that stops all further spend on it — then create a new one. Set a quota limit and IP whitelist on the replacement. Spend that occurred before you disabled the key cannot be reversed, which is why per-token limits matter.
@@ -222,7 +223,7 @@ Yes. Point the client's base URL to `https://relay.careertest.xyz/v1` and use yo
 Treat them as temporary. Download generated images and videos to your own storage as soon as they are ready.
 
 **Is there a rate limit?**
-Yes, per account/token, to keep the service stable for everyone. If you receive `429`, back off and retry. If you need higher throughput, contact support.
+Yes, per account/token, to keep the service stable for everyone. If you receive `429`, back off and retry. If you need higher throughput, contact hello@careertest.xyz.
 
 **Do you offer an SLA?**
 No. The service is provided as-is without an uptime guarantee. Generation depends on upstream providers; if a job fails, you are not charged.
@@ -241,6 +242,8 @@ This is a plain-language summary; the full terms in the console govern.
 
 ## 人民币充值（熟人/国内用户）
 
-站点按美元计价。熟人或国内用户可加微信人民币充值，比网站刷卡划算（网站结账有手续费）。微信二维码待添加，添加后扫码加好友，备注注册邮箱，转账后额度到账（兑换码或后台直充）。
+站点按美元计价。熟人或国内用户可加微信人民币充值，比网站刷卡划算（网站结账有手续费）。扫码加好友，备注注册邮箱，转账后额度到账（兑换码或后台直充）。
 
-Domestic users: top up in CNY via WeChat to avoid card checkout fees. QR code coming soon.
+![WeChat QR code](wechat-qr.png)
+
+Domestic users: scan the QR code to add us on WeChat and top up in CNY — cheaper than card checkout (no card fees). Please note your registration email.
