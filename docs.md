@@ -18,7 +18,7 @@ Go to **Wallet / Top up** in the console and add funds in USD:
 
 - **Redemption code** — enter a code you received from us and the amount is credited to your balance immediately.
 - **WeChat top-up in CNY** (domestic users) — see [人民币充值](#人民币充值熟人国内用户) below; cheaper than card checkout because there are no card fees.
-- **Card payment** via Waffo checkout — being enabled; it will appear in the wallet when live. Until then, use a redemption code or WeChat top-up.
+- **Card payment** via Waffo checkout — now available in the wallet ($5/$10/$20/$50).
 
 Your balance is shown in USD. Each generation deducts the listed price; if a generation fails, the charge is automatically refunded to your balance (see [FAQ](#faq)).
 
