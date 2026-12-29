@@ -1,0 +1,14 @@
+name = "relay-models"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+workers_dev = true
+routes = [
+  { pattern = "relay.careertest.xyz/models", zone_name = "careertest.xyz" },
+  { pattern = "relay.careertest.xyz/models/*", zone_name = "careertest.xyz" },
+  { pattern = "relay.careertest.xyz/sitemap-models.xml", zone_name = "careertest.xyz" },
+  { pattern = "relay.careertest.xyz/sitemap.xml", zone_name = "careertest.xyz" },
+  { pattern = "relay.careertest.xyz/robots.txt", zone_name = "careertest.xyz" }
+]
+[assets]
+directory = "./site"
+binding = "ASSETS"
